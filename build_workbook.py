@@ -135,7 +135,7 @@ def inputcell(cell, val):
 
 
 hdr("R4", "CONTROLS")
-label("R5", "Seed (blank = random every F9)")
+label("R5", "Board code (blank = random every F9)")
 inputcell("S5", None)
 label("R6", "No touching 6 & 8  (official rule)")
 inputcell("S6", "Yes")
@@ -145,7 +145,7 @@ dv = DataValidation(type="list", formula1='"Yes,No"', allow_blank=False)
 ws.add_data_validation(dv)
 dv.add("S6"); dv.add("S7")
 dv2 = DataValidation(type="whole", operator="between", formula1="1", formula2="999999", allow_blank=True,
-                     errorTitle="Seed", error="Use a whole number 1-999999, or leave blank.")
+                     errorTitle="Board code", error="Use a whole number 1-999999, or leave blank.")
 ws.add_data_validation(dv2)
 dv2.add("S5")
 label("R8", "Board status")
@@ -400,7 +400,7 @@ ws.conditional_formatting.add("S32:V32", FormulaRule(formula=["S32>=10"], fill=f
 
 notes = ["HOW IT WORKS", "300 whole boards are shuffled at once on the Engine tab;",
          "the first one that obeys your rules is the board you see.",
-         "Type a seed to freeze a board and share it with friends.",
+         "Type a board code (1-999999) to freeze a board and share it.",
          "Yellow cells are yours to edit. Everything else is a formula.", None,
          "Tiles: 4 Wood, 4 Sheep, 4 Grain, 3 Brick, 3 Ore, 1 Desert",
          "Tokens: 2, 12 once; 3,4,5,6,8,9,10,11 twice each (18 total)",
@@ -439,78 +439,91 @@ NMAX = 501
 # ================================================================= Dice Analysis
 da.sheet_view.showGridLines = False
 da.column_dimensions["A"].width = 2
-for c, w in zip("BCDEFGHIJ", [12, 8, 12, 12, 12, 12, 14, 14, 14]):
+for c, w in zip("BCDEFGHIJKLMNO", [8, 9, 11, 11, 11, 12, 10, 13, 14, 13, 9, 3, 8, 9]):
     da.column_dimensions[c].width = w
-da.merge_cells("B1:J1")
+da.merge_cells("B1:P1")
 da["B1"] = "DO MY CATAN DICE BEHAVE?  ·  a small chi-square check"
 da["B1"].font = Font(name="Georgia", size=18, bold=True, color="FFFFFF")
-for c in range(2, 11):
+for c in range(2, 17):
     da.cell(1, c).fill = fill(SEA)
 da.row_dimensions[1].height = 30
-da["B2"] = "Rolls analysed"; da["D2"] = f"=COUNT('Dice Rolls'!D2:D{NMAX})"
-da["B2"].font = Font(bold=True); da["D2"].font = Font(bold=True, size=12)
-heads = ["Sum", "Ways (of 36)", "Observed", "Expected 2d6", "(O-E)²/E", "Expected if flat 2-12", "(O-E)²/E (flat)"]
+da["B2"] = "Rolls analysed"; da["E2"] = f"=COUNT('Dice Rolls'!D2:D{NMAX})"
+da["B2"].font = Font(bold=True); da["E2"].font = Font(bold=True, size=12)
+heads = ["Sum", "Ways (of 36)", "Probability", "Observed", "Expected", "Standard deviation", "Z-score",
+         "Chi-square term", "Expected if flat 2-12", "Chi-square term (flat)"]
 for j, h in enumerate(heads):
     c = da.cell(4, 2 + j, h)
     c.font = Font(bold=True, color="FFFFFF"); c.fill = fill(INK)
     c.alignment = Alignment(horizontal="center", wrap_text=True, vertical="center")
-da.row_dimensions[4].height = 32
-for k, s in enumerate(range(2, 13)):
+da.row_dimensions[4].height = 44
+N = "$E$2"
+for k, sm in enumerate(range(2, 13)):
     r = 5 + k
-    da.cell(r, 2, s); da.cell(r, 3, 6 - abs(7 - s))
-    da.cell(r, 4, f"=COUNTIF('Dice Rolls'!$D$2:$D${NMAX},B{r})")
-    da.cell(r, 5, f"=$D$2*C{r}/36")
-    da.cell(r, 6, f"=(D{r}-E{r})^2/E{r}")
-    da.cell(r, 7, "=$D$2/11")
-    da.cell(r, 8, f"=(D{r}-G{r})^2/G{r}")
-    for j in range(2, 9):
+    da.cell(r, 2, sm); da.cell(r, 3, 6 - abs(7 - sm))
+    da.cell(r, 4, f"=C{r}/36")
+    da.cell(r, 5, f"=COUNTIF('Dice Rolls'!$D$2:$D${NMAX},B{r})")
+    da.cell(r, 6, f"={N}*D{r}")
+    da.cell(r, 7, f"=SQRT({N}*D{r}*(1-D{r}))")
+    da.cell(r, 8, f"=(E{r}-F{r})/G{r}")
+    da.cell(r, 9, f"=(E{r}-F{r})^2/F{r}")
+    da.cell(r, 10, f"={N}/11")
+    da.cell(r, 11, f"=(E{r}-J{r})^2/J{r}")
+    for j in range(2, 12):
         da.cell(r, j).alignment = Alignment(horizontal="center")
-        if j in (5, 6, 7, 8):
-            da.cell(r, j).number_format = "0.00"
+    for j, fmt in ((4, "0.0%"), (6, "0.0"), (7, "0.00"), (8, "+0.00;-0.00;0.00"), (9, "0.00"), (10, "0.0"), (11, "0.00")):
+        da.cell(r, j).number_format = fmt
 r = 16
-da.cell(r, 2, "Total").font = Font(bold=True)
-da.cell(r, 3, "=SUM(C5:C15)"); da.cell(r, 4, "=SUM(D5:D15)"); da.cell(r, 5, "=SUM(E5:E15)")
-da.cell(r, 6, "=SUM(F5:F15)"); da.cell(r, 7, "=SUM(G5:G15)"); da.cell(r, 8, "=SUM(H5:H15)")
-for j in range(2, 9):
+da.cell(r, 2, "Total")
+for j, fmt in ((3, "0"), (4, "0%"), (5, "0"), (6, "0"), (9, "0.00"), (10, "0"), (11, "0.00")):
+    col = L(j)
+    da.cell(r, j, f"=SUM({col}5:{col}15)"); da.cell(r, j).number_format = fmt
+for j in range(2, 12):
     da.cell(r, j).font = Font(bold=True); da.cell(r, j).alignment = Alignment(horizontal="center")
-    da.cell(r, j).number_format = "0" if j in (3, 4, 5, 7) else "0.00"
-da["B18"] = "Chi-square vs fair 2d6"; da["F18"] = "=F16"; da["G18"] = "p-value"; da["H18"] = "=_xlfn.CHISQ.DIST.RT(F18,10)"
-da["B19"] = "Chi-square vs flat 2-12"; da["F19"] = "=H16"; da["G19"] = "p-value"; da["H19"] = "=_xlfn.CHISQ.DIST.RT(F19,10)"
-for c in ("F18", "H18", "F19", "H19"):
-    da[c].number_format = "0.000"; da[c].font = Font(bold=True)
-da["B21"] = "Reading it"
-da["B21"].font = Font(bold=True, size=12)
-da["B22"] = '=IF(H18>0.05,"vs 2d6: p > 0.05 - nothing suspicious. These dice are consistent with fair.","vs 2d6: p <= 0.05 - these dice look odd (or the log has typos).")'
-da["B23"] = '=IF(H19<0.05,"vs flat 2-12: p < 0.05 - a single RANDBETWEEN(1,12) does NOT behave like two dice.","vs flat 2-12: p >= 0.05 - not enough data to tell the two apart.")'
-da["B24"] = "Tip: a 7 comes up 1 time in 6 with real dice. With a flat 2-12 generator it would be 1 in 11, which is why the roller on the map uses two dice."
-da["B24"].font = Font(italic=True, color="6B7280")
+for rr, lab, chi in ((18, "Chi-square test vs fair 2d6", "I16"), (19, "Chi-square test vs flat 2-12", "K16")):
+    da.cell(rr, 2, lab).font = Font(bold=True)
+    da.cell(rr, 7, "chi-square"); da.cell(rr, 8, f"={chi}")
+    da.cell(rr, 9, "df"); da.cell(rr, 10, 10)
+    da.cell(rr, 11, "p-value")
+    da.cell(rr, 12, f"=_xlfn.CHISQ.DIST.RT(H{rr},J{rr})")
+    da.cell(rr, 8).number_format = "0.00"; da.cell(rr, 12).number_format = "0.000"
+    da.cell(rr, 8).font = Font(bold=True); da.cell(rr, 12).font = Font(bold=True, size=12)
+da["B20"] = "Largest Z-score (absolute)"; da["H20"] = "=MAX(MAX(H5:H15),-MIN(H5:H15))"; da["H20"].number_format = "0.00"
+da["B22"] = "Reading it"
+da["B22"].font = Font(bold=True, size=12)
+da["B23"] = '=IF(L18>0.05,"vs fair 2d6: p > 0.05 - nothing suspicious. These dice are consistent with fair.","vs fair 2d6: p <= 0.05 - these dice look odd (or the log has typos).")'
+da["B24"] = '=IF(L19<0.05,"vs flat 2-12: p < 0.05 - a single RANDBETWEEN(1,12) does NOT behave like two dice.","vs flat 2-12: p >= 0.05 - not enough data to tell the two apart.")'
+da["B25"] = "Z-score: how many standard deviations a count sits from what fair dice predict. Beyond +/-2 is unusual, beyond +/-3 is rare."
+da["B26"] = "df (degrees of freedom) = categories minus 1 (11 sums - 1 = 10). p-value: how often fair dice would look at least this lopsided by pure luck. Small (under 0.05) = suspicious."
+for c in ("B25", "B26"):
+    da[c].font = Font(italic=True, color="6B7280")
 
 # single-die faces
-da["J4"] = "Face"; da["K4"] = "Die A"; da["L4"] = "Die B"
-for c in ("J4", "K4", "L4"):
+da["N4"] = "Face"; da["O4"] = "Die A"; da["P4"] = "Die B"
+for c in ("N4", "O4", "P4"):
     da[c].font = Font(bold=True, color="FFFFFF"); da[c].fill = fill(INK); da[c].alignment = Alignment(horizontal="center")
-da.column_dimensions["K"].width = 10; da.column_dimensions["L"].width = 10
+da.column_dimensions["P"].width = 9
 for f in range(1, 7):
     r = 4 + f
-    da.cell(r, 10, f)
-    da.cell(r, 11, f"=COUNTIF('Dice Rolls'!$B$2:$B${NMAX},J{r})")
-    da.cell(r, 12, f"=COUNTIF('Dice Rolls'!$C$2:$C${NMAX},J{r})")
-    for j in (10, 11, 12):
+    da.cell(r, 14, f)
+    da.cell(r, 15, f"=COUNTIF('Dice Rolls'!$B$2:$B${NMAX},N{r})")
+    da.cell(r, 16, f"=COUNTIF('Dice Rolls'!$C$2:$C${NMAX},N{r})")
+    for j in (14, 15, 16):
         da.cell(r, j).alignment = Alignment(horizontal="center")
-da["J11"] = "p-value"; da["K11"] = "=_xlfn.CHISQ.DIST.RT(SUMPRODUCT((K5:K10-$D$2/6)^2/($D$2/6)),5)"
-da["L11"] = "=_xlfn.CHISQ.DIST.RT(SUMPRODUCT((L5:L10-$D$2/6)^2/($D$2/6)),5)"
-for c in ("K11", "L11"):
+da["N11"] = "p-value"
+da["O11"] = f"=_xlfn.CHISQ.DIST.RT(SUMPRODUCT((O5:O10-{N}/6)^2/({N}/6)),5)"
+da["P11"] = f"=_xlfn.CHISQ.DIST.RT(SUMPRODUCT((P5:P10-{N}/6)^2/({N}/6)),5)"
+for c in ("O11", "P11"):
     da[c].number_format = "0.000"; da[c].alignment = Alignment(horizontal="center")
-da["J12"] = "(each die vs uniform 1-6)"; da["J12"].font = Font(italic=True, size=9, color="6B7280")
+da["N12"] = "(each die vs fair 1-6)"; da["N12"].font = Font(italic=True, size=9, color="6B7280")
 
 ch = BarChart()
 ch.type = "col"; ch.title = "Observed vs expected (fair 2d6)"
 ch.y_axis.title = "Rolls"; ch.x_axis.title = "Sum of two dice"
-ch.add_data(Reference(da, min_col=4, min_row=4, max_row=15), titles_from_data=True)
 ch.add_data(Reference(da, min_col=5, min_row=4, max_row=15), titles_from_data=True)
+ch.add_data(Reference(da, min_col=6, min_row=4, max_row=15), titles_from_data=True)
 ch.set_categories(Reference(da, min_col=2, min_row=5, max_row=15))
 ch.height = 8; ch.width = 18
-da.add_chart(ch, "B27")
+da.add_chart(ch, "B28")
 
 da.page_setup.orientation = "landscape"
 da.page_setup.fitToWidth = 1
