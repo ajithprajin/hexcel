@@ -12,6 +12,16 @@ python build_workbook.py          # rewrites Catan-Map-Generator.xlsx
 
 Open the file, press F9 a lot, and check that the **Board audit** panel stays all green.
 
+## Tests
+
+[`tests/verify_boards.py`](tests/verify_boards.py) recalculates the workbook in headless LibreOffice under several rule settings and checks every board with code independent of the spreadsheet (tile and token counts, desert, neighbour rules, harbours, formula errors, board-code reproducibility).
+
+```bash
+python tests/verify_boards.py 3        # needs LibreOffice's `soffice` on PATH
+```
+
+The roll log is [`data/dice_rolls.json`](data/dice_rolls.json).
+
 ## Ground rules
 
 - Plain formulas only. No macros, no VBA, no dynamic-array-only functions, so it keeps working in Excel, LibreOffice and Google Sheets.
