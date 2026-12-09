@@ -4,7 +4,7 @@
 Usage:  python build_workbook.py            -> writes ../Catan-Map-Generator.xlsx next to this script
 
 Layout overview
-  Catan Map      the hero sheet: board, controls, dice roller, audit, scoreboard
+  Catan Map      the hero sheet: board, controls, dice roller, audit
   Dice Analysis  chi-square test of 150 real dice rolls vs. fair 2d6
   Dice Rolls     the raw (anonymous) roll log
   Engine         300 shuffled candidate boards; the first one that passes the rules wins
@@ -101,8 +101,7 @@ ws["B1"].font = Font(name="Georgia", size=22, bold=True, color="FFFFFF")
 ws["B1"].alignment = Alignment(vertical="center", indent=1)
 ws.row_dimensions[1].height = 36
 ws.merge_cells("B2:V2")
-ws["B2"] = ("Press F9 to shuffle a brand new board   (Mac: Fn+F9 or Cmd+=  ·  Google Sheets: edit any cell "
-            "or File > Settings > Calculation > On change and every minute)")
+ws["B2"] = ("Press F9, or pick a different option in the green ROLL cell, to shuffle a brand new board   (Mac: Fn+F9 or Cmd+=)")
 ws["B2"].font = Font(name="Calibri", size=11, italic=True, color="FFFFFF")
 ws["B2"].alignment = Alignment(vertical="center", indent=1)
 ws.row_dimensions[2].height = 20
@@ -134,6 +133,16 @@ def inputcell(cell, val):
     ws[cell].border = Border(*(Side(style="thin", color="C9A400"),) * 4)
 
 
+ws.merge_cells("R3:V3")
+ws["R3"] = "🎲  ROLL NEW BOARD"
+ws["R3"].font = Font(bold=True, size=14, color="FFFFFF")
+ws["R3"].fill = fill("2E7D32")
+ws["R3"].alignment = Alignment(horizontal="center", vertical="center")
+dvr = DataValidation(type="list", formula1='"🎲  ROLL NEW BOARD,🎲  ROLL AGAIN,🎲  ANOTHER ONE"', allow_blank=False, showErrorMessage=False)
+ws.add_data_validation(dvr)
+dvr.add("R3")
+for c in range(19, 23):
+    ws.cell(3, c).fill = fill("2E7D32")
 hdr("R4", "CONTROLS")
 label("R5", "Board code (blank = random every F9)")
 inputcell("S5", None)
@@ -370,41 +379,14 @@ for r in (23, 24):
     for c in "STU":
         ws[f"{c}{r}"].alignment = Alignment(horizontal="center")
 
-hdr("R26", "SCOREBOARD")
-for j, c in enumerate("STUV"):
-    ws[f"{c}26"] = f"Player {j+1}"
-    ws[f"{c}26"].font = Font(bold=True, color="FFFFFF"); ws[f"{c}26"].alignment = Alignment(horizontal="center")
-rows_sb = ["Settlements", "Cities", "Longest road (1 = yes)", "Largest army (1 = yes)", "VP cards",
-           "TOTAL VICTORY POINTS", None, "Wood", "Brick", "Sheep", "Grain", "Ore"]
-for k, nm in enumerate(rows_sb):
-    r = 27 + k
-    if nm is None:
-        continue
-    label(f"R{r}", nm, bold=(nm.startswith("TOTAL")))
-    for c in "STUV":
-        if nm.startswith("TOTAL"):
-            ws[f"{c}{r}"] = f"={c}27+2*{c}28+2*{c}29+2*{c}30+{c}31"
-            ws[f"{c}{r}"].font = Font(bold=True, size=13, color="C62828")
-            ws[f"{c}{r}"].alignment = Alignment(horizontal="center")
-            ws[f"{c}{r}"].fill = fill("FFF4C2")
-        else:
-            inputcell(f"{c}{r}", 0)
-for nm, r in zip(["Wood", "Brick", "Sheep", "Grain", "Ore"], range(34, 39)):
-    ws[f"R{r}"].fill = fill(COLORS[nm][0]); ws[f"R{r}"].font = Font(bold=True, color=COLORS[nm][1])
-    ws[f"R{r}"].alignment = Alignment(indent=1)
-sc = DataValidation(type="whole", operator="between", formula1="0", formula2="20", allow_blank=True)
-ws.add_data_validation(sc)
-sc.add("S27:V31"); sc.add("S34:V38")
-ws["S26"].fill = fill(INK)
-ws.conditional_formatting.add("S32:V32", FormulaRule(formula=["S32>=10"], fill=fill("C8E6C9")))
-
 notes = ["HOW IT WORKS", "300 whole boards are shuffled at once on the Engine tab;",
          "the first one that obeys your rules is the board you see.",
          "Type a board code (1-999999) to freeze a board and share it.",
          "Yellow cells are yours to edit. Everything else is a formula.", None,
          "Tiles: 4 Wood, 4 Sheep, 4 Grain, 3 Brick, 3 Ore, 1 Desert",
          "Tokens: 2, 12 once; 3,4,5,6,8,9,10,11 twice each (18 total)",
-         "Harbours: four 3:1 and one 2:1 for each resource", None,
+         "Harbours: four 3:1 and one 2:1 for each resource.",
+         "A harbour serves the two corners at the ends of the coast edge it touches.", None,
          "Dice: the roller uses two real dice (2d6).", "See the Dice Analysis tab for why that matters."]
 for k, t in enumerate(notes):
     if t is None:
@@ -416,7 +398,7 @@ ws.page_setup.orientation = "landscape"
 ws.page_setup.fitToWidth = 1
 ws.page_setup.fitToHeight = 1
 ws.sheet_properties.pageSetUpPr.fitToPage = True
-ws.print_area = "A1:W40"
+ws.print_area = "A1:W34"
 
 # ================================================================= Dice Rolls
 rolls = json.load(open(os.path.join(HERE, "data", "dice_rolls.json")))

@@ -6,13 +6,13 @@ No macros, no add-ins, no scripts to run. One `.xlsx` file made entirely of plai
 
 > **Origin story.** Back in 2021 we went full Catan nerd and built an Excel map creator by hand, plus a spreadsheet of our own dice rolls. This repo is the 2026 upgrade: rebuilt from scratch with Claude, with real shuffling rules, a board audit, shareable board codes and a proper statistical look at those old dice rolls.
 
-![The generator sheet showing a shuffled board, controls, dice roller, audit and scoreboard](docs/map-generator.png)
+![The generator sheet showing a shuffled board, controls, dice roller and audit](docs/map-generator.png)
 
 ## Quick start
 
 1. Download [`Catan-Map-Generator.xlsx`](Catan-Map-Generator.xlsx).
 2. Open it in Excel (or LibreOffice, or upload it to Google Sheets).
-3. Press **F9** (Mac: `Fn+F9`, or `Cmd+=`) for a new board. In Google Sheets, edit any cell or set *File > Settings > Calculation* to *On change and every minute*.
+3. Press **F9** (Mac: `Fn+F9` or `Cmd+=`), or pick another option in the green **ROLL** cell, for a new board.
 
 That's it. Set up the board on the table, tick the audit panel green, play.
 
@@ -20,11 +20,11 @@ That's it. Set up the board on the table, tick the audit panel green, play.
 
 | Area | What it does |
 |---|---|
-| **Board** | 19 land hexes, 18 number tokens (pip dots, 6 and 8 in red) and 9 harbours. Standard base-game contents |
+| **Board** | 19 land hexes, 18 number tokens (pip dots, 6 and 8 in red) and 9 harbours. Standard base-game contents. A harbour serves the two corners at the ends of the coast edge it touches |
+| **Roll cell** | The green button-style cell: pick a different option from its dropdown to reshuffle (same as F9, works everywhere) |
 | **Controls** | *Board code* to freeze and share a board, *No touching 6 & 8* (official rule), *No touching equal numbers* (stricter, optional) |
 | **Dice roller** | Two real dice, rerolled on every F9. A 7 lights up red |
 | **Board audit** | Counts every resource and token and checks the red-neighbour rule. Green ticks mean the board is legal |
-| **Scoreboard** | Settlements, cities, longest road, largest army, VP cards, running victory-point total and a hand tracker per player |
 
 Yellow cells are yours to edit. Everything else is a formula.
 
